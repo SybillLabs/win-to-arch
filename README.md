@@ -42,14 +42,14 @@
 | Navigateur (Google Chrome + OperaGX) | ✅ | ⬜ |
 | Mirrors (Reflector) | ✅ | ⬜ |
 | ZRAM (zram-generator) | ✅ | ⬜ |
-| Maintenance (FullUpdate + CheckDKMS + Clean) | ⬜ | ⬜ |
 | Snapshots (Timeshift + Snapper + Grub-BTRFS) | ⬜ | ⬜ |
+| Maintenance (FullUpdate + CheckDKMS + Clean) | ⬜ | ⬜ |
 | SSH Installation | ⬜ | ⬜ |
 | Firewall (UFW + Fail2Ban) | ⬜ | ⬜ |
 | Docker | ⬜ | ⬜ |
 | Kubernetes (K3S) | ⬜ | ⬜ |
 | VS Code | ⬜ | ⬜ |
-| VirtualBox | ⬜ | ⬜ |
+| VirtualBox et vérification de l'alias CheckDKMS | ⬜ | ⬜ |
 | Nmap | ⬜ | ⬜ |
 | Wireshark | ⬜ | ⬜ |
 | Git | ⬜ | ⬜ |
@@ -102,12 +102,12 @@ Chaque choix ci-dessous a été tranché avec un compromis explicite. Rien n'est
 
 ---
 
-<p align="center">  
-    <i>↪️ Back to the hub :<a href="https://github.com/SybillLabs/sysnet-practice-labs.git"> sysnet-practice-labs</a></i> | <i>📍 From <a href="https://github.com/SybillLabs">SybillLabs</a></i>
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:0d0d0d&fontColor=FF003C&fontSize=50&height=100&width=900&text=%5BEOF%5D&section=footer"/>
 </p>
 
 ---
 
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:0d0d0d&fontColor=FF003C&fontSize=50&height=100&width=900&text=%5BEOF%5D&section=footer"/>
+<p align="center">  
+    <i>↪️ Back to the hub :<a href="https://github.com/SybillLabs/sysnet-practice-labs.git"> sysnet-practice-labs</a></i> | <i>📍 From <a href="https://github.com/SybillLabs">SybillLabs</a></i>
 </p>

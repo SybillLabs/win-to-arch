@@ -120,16 +120,16 @@ sudo systemctl status k3s
 
 ---
 
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:0d0d0d&fontColor=FF003C&fontSize=50&height=100&width=900&text=%5BEOF%5D&section=footer"/>
+</p>
+
+---
+
 <p align="center">  
     <i>➡️ Back to :<a href="/install-log.md"> Journal d'installation</a></i>
 </p>
 
 <p align="center">  
     <i>➡️ Back to :<a href="/README.md"> README</a></i>
-</p>
-
----
-
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:0d0d0d&fontColor=FF003C&fontSize=50&height=100&width=900&text=%5BEOF%5D&section=footer"/>
 </p>

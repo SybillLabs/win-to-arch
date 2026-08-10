@@ -2,23 +2,6 @@
     🛠️ Journal d'installation et de configuration
 </h1>
 
-## `> ./vm-vs-pc.sh`
-Chaque chapitre de ce guide est exécuté à l'identique sur la VM de validation et sur le poste physique : mêmes commandes, même ordre. Certains points, en revanche, diffèrent nécessairement selon l'environnement d'exécution. Ils sont listés ici plutôt que répétés à chaque chapitre concerné.
-
-| Point | VM (validation) | PC (physique) |
-|---|---|---|
-| Whoami | `sybill-labs` | `sybill-labs` |
-| Hostname | `wintoarch` | `cypher-nyx` |
-| Secure Boot | Désactivé dans les réglages VirtualBox | Désactivé dans le firmware UEFI réel |
-| Partitionnement | Disque virtuel, données non critiques | Disque réel, sauvegarde préalable requise |
-| Réseau | Mode Bridged (nécessaire pour les tests de pare-feu/fail2ban depuis une autre machine) | Connexion réseau réelle du poste (Wi-Fi/Ethernet) |
-| CPU (Coeurs) | 4 CPU | 10 CPU |
-| CPU (Threads) | 0 Threads | 16 Threads |
-| RAM | 8 Go | 32 Go |
-| Disque | 80 Go virtuel | 500 Go réel |
-
-> Toute divergence rencontrée en dehors de ce tableau, propre à un chapitre précis, est documentée directement dans la section concernée du guide plutôt qu'ici.
-
 ## `> ./endeavouros-installation.sh`
 ISO récupérée depuis [`endeavouros.com/latest-release`](https://endeavouros.com/latest-release/).
 
@@ -32,9 +15,12 @@ ISO récupérée depuis [`endeavouros.com/latest-release`](https://endeavouros.c
 - Mots de passe root et utilisateur volontairement distincts, le mot de passe utilisateur sert de base à `sudo` (voir `Décisions d'architecture` dans le README).
 - Aucune sélection de paquets additionnels à l'installation, le reste de la stack est géré explicitement chapitre par chapitre dans ce guide, pas au moment de l'installeur.
 
-Une fois l'installation terminée : extinction de la VM, retrait de l'ISO, snapshot VirtualBox de l'état post-install avant de poursuivre.
+**Remarque :**
+- Pour la machine virtuelle, une fois l'installation terminée : extinction de la VM, retrait de l'ISO, snapshot VirtualBox de l'état post-install avant de poursuivre.
+- Pour le poste physique, une fois l'installation terminée : redémarrage, retrait de la clé USB d'installation, puis passage à la configuration post-installation.
+- Hostname : `wintoarch` en VM, `cypher-nyx` sur le poste physique.
 
-Pour pouvoir afficher le Welcome EndeavourOS, il peut être affiché via `eos-welcome --enable` (permanent) ou `eos-welcome --once` (ponctuel).
+Pour afficher le **Welcome EndeavourOS** : `eos-welcome --enable` (permanent) ou `eos-welcome --once` (ponctuel).
 
 ## `> ./terminal-installation.sh`
 - Pour cette configuration, le terminal principal retenu est **Kitty**, pour sa légèreté et sa capacité de personnalisation avancée. Il est complété par le prompt **Starship** et l'outil d'affichage système **fastfetch**.
@@ -60,13 +46,21 @@ sudo pacman -S firefox
 - Pourquoi utiliser `zram` : repousse le seuil de déclenchement d'un `OOM-kill` (Out of Memory kill) en offrant un espace de swap compressé, plus rapide qu'un swap classique sur disque. Filet de sécurité supplémentaire, pas une garantie absolue si la pression mémoire dépasse aussi cette marge.
 - Détail de l'installation et de la configuration : [zram.md](/configuration/zram.md).
 
-## `> ./maintenance.sh`
-
 ## `> ./snapshots-installation.sh`
+- Installation de Snapper, Timeshift, snap-pac, grub-btrfs et sa dépendance inotify-tools pour la gestion des snapshots Btrfs.
+- Snapper : filet de sécurité principal, déclenché automatiquement par `snap-pac` à chaque transaction pacman (install, suppression, update).
+- Timeshift : filet de sécurité secondaire, déclenché manuellement via l'alias `FullUpdate`.
+- Détail de l'installation et de la configuration : [snapshots.md](/configuration/snapshots.md).
+
+## `> ./maintenance.sh`
+- Trois alias mis en place pour encadrer la maintenance active requise par une rolling release : `FullUpdate` (snapshot pré-update, vérification des annonces critiques Arch, mise à jour complète, contrôle DKMS en sortie), `CheckDKMS` (vérification manuelle et ponctuelle de l'état des modules DKMS), `Clean` (purge du cache et des dépendances orphelines).
+- Détail de l'installation et de la configuration : [maintenance.md](/configuration/maintenance.md).
 
 ## `> ./ssh-installation.sh`
+> **Remarque VM vs PC :** le test de connexion SSH depuis une autre machine du réseau nécessite que la VM soit en mode réseau **Bridged** plutôt que NAT, pour être joignable depuis l'extérieur. Sur poste physique, aucune configuration réseau spécifique n'est requise, la machine est déjà nativement sur le réseau local.
 
 ## `> ./firewall-installation.sh`
+> **Remarque VM vs PC :** comme pour le test SSH, la vérification `ufw`/`nmap` depuis une autre machine du LAN suppose que la VM soit en mode **Bridged**. Sur poste physique, cette étape ne nécessite aucun ajustement réseau particulier.
 
 ## `> ./docker-k3s-installation.sh`
 
@@ -82,12 +76,12 @@ sudo pacman -S firefox
 
 ---
 
-<p align="center">  
-    <i>➡️ Back to :<a href="/README.md"> README</a></i>
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:0d0d0d&fontColor=FF003C&fontSize=50&height=100&width=900&text=%5BEOF%5D&section=footer"/>
 </p>
 
 ---
 
-<p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:1a1a2e,100:0d0d0d&fontColor=FF003C&fontSize=50&height=100&width=900&text=%5BEOF%5D&section=footer"/>
+<p align="center">  
+    <i>➡️ Back to :<a href="/README.md"> README</a></i>
 </p>
