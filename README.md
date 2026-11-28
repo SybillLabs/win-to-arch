@@ -2,6 +2,12 @@
     <img src="https://capsule-render.vercel.app/api?type=blur&height=300&color=&color=FF003C&text=WINDOWS%20TO%20ARCH-LINUX&fontColor=FF003C&textBg=false&stroke=121212&strokeWidth=5&fontAlign=50&fontAlignY=50&fontSize=50&reversal=false" alt="HEADER" />
 </p>
 
+> [!IMPORTANT]
+> Projet suspendu le **14/09/2026** : la nécessité de migrer mon poste professionnel de Windows vers Arch Linux (EndeavourOS) est en cours de réévaluation.
+> Le contenu ci-dessous documente l'état d'avancement à cette date.
+
+
+
 ### `> ./tech_stack.sh`
 <p align="left">
     <img src="https://img.shields.io/badge/VIRTUALBOX-white?style=for-the-badge&logo=virtualbox&color=%232F61B4"/>
@@ -30,10 +36,14 @@
 - Personnalisation de l'environnement de bureau et autres éléments à la charge de l'utilisateur.
 
 ### 🔎 Méthodologie de travail
+
+> [!WARNING]
+> Ce dépôt est un retour d'expérience personnel, adapté à mon matériel et à mes besoins. Les commandes de partitionnement et de configuration système (journal d'installation, dossier `configuration/`) peuvent entraîner une perte de données si elles sont reproduites sans adaptation. Sauvegarde et test en machine virtuelle d'abord, comme dans la méthodologie ci-dessous.
+
 - **Projets en deux phases** : d'abord sur une machine virtuelle, pour tester et valider chaque installation et configuration sans risque, puis sur le poste physique une fois que la VM a validé l'ensemble des étapes.
 - **[Journal d'installation et de configuration](/install-log.md)** complet, étape par étape, inclut un chapitre dédié aux différences rencontrées entre la VM et le poste physique (hostname, Secure Boot, partitionnement, réseau).
 
-**Suivi d'avancement** — une étape n'est cochée qu'une fois testée et validée en conditions réelles, pas seulement documentée :
+**Suivi d'avancement** : une étape n'est cochée qu'une fois testée et validée en conditions réelles, pas seulement documentée.
 
 | Étape                    | VM | PC |
 |--------------------------|----|----|
@@ -42,8 +52,8 @@
 | Navigateur (Google Chrome + OperaGX) | ✅ | ⬜ |
 | Mirrors (Reflector) | ✅ | ⬜ |
 | ZRAM (zram-generator) | ✅ | ⬜ |
-| Snapshots (Timeshift + Snapper + Grub-BTRFS) | ⬜ | ⬜ |
-| Maintenance (FullUpdate + CheckDKMS + Clean) | ⬜ | ⬜ |
+| Snapshots (Timeshift + Snapper + Grub-BTRFS) | ✅ | ⬜ |
+| Maintenance (FullUpdate + CheckDKMS + Clean) | ✅ | ⬜ |
 | SSH Installation | ⬜ | ⬜ |
 | Firewall (UFW + Fail2Ban) | ⬜ | ⬜ |
 | Docker | ⬜ | ⬜ |
@@ -54,21 +64,22 @@
 | Wireshark | ⬜ | ⬜ |
 | Git | ⬜ | ⬜ |
 
-> **⚠️ Aucun passage à la phase PC sans validation intégrale de la colonne VM.**
+> [!CAUTION]
+> Aucun passage à la phase PC sans validation intégrale de la colonne VM.
 
 ### 🖥️ Application et logiciel retenue
 | Logiciel | Source | Remarque |
 |---|---|---|
-| VS Code | AUR (visual-studio-code-bin) | — |
+| VS Code | AUR (visual-studio-code-bin) | - |
 | Docker | dépôts officiels (docker, docker-compose) | activer et ajouter l'utilisateur au groupe docker |
-| Kubernetes | dépôts officiels + AUR | — |
+| Kubernetes | dépôts officiels + AUR | - |
 | K3S | AUR (k3s-bin) | - |
-| VirtualBox | dépôts officiels (virtualbox, virtualbox-host-dkms) | risque de rupture DKMS après mise à jour noyau — surveiller après maintenance |
+| VirtualBox | dépôts officiels (virtualbox, virtualbox-host-dkms) | risque de rupture DKMS après mise à jour noyau - surveiller après maintenance |
 | Wireshark | dépôts officiels (wireshark-qt) | ajouter l'utilisateur au groupe wireshark pour capture sans root |
-| Nmap | dépôts officiels (nmap) | — |
-| SSH | dépôts officiels (openssh) | — |
-| Git | dépôts officiels (git) | — |
-| Firefox | dépôt officiels (firefox) | — |
+| Nmap | dépôts officiels (nmap) | - |
+| SSH | dépôts officiels (openssh) | - |
+| Git | dépôts officiels (git) | - |
+| Firefox | dépôt officiels (firefox) | - |
 
 ## `> ./architecture.sh`
 
@@ -90,15 +101,16 @@ win-to-arch/
 └── assets/                         # captures d'écran, logos, images...
 ```
 
-> J'ai fait le choix de le faire sans script d'automatisation parce que EndeavourOS est une rolling release, et que la maintenance active est un prérequis. L'automatisation complète d'une rolling release est un non-sens : il faut pouvoir intervenir manuellement sur les mises à jour, vérifier les modules DKMS, vérifier les snapshots, etc.
-
 ### 🛠️ Décisions d'architecture
+
+> [!NOTE]
+> J'ai fait le choix de le faire sans script d'automatisation parce que EndeavourOS est une rolling release, et que la maintenance active est un prérequis. L'automatisation complète d'une rolling release est un non-sens : il faut pouvoir intervenir manuellement sur les mises à jour, vérifier les modules DKMS, vérifier les snapshots, etc.
 
 Chaque choix ci-dessous a été tranché avec un compromis explicite. Rien n'est laissé à l'implicite.
 - **Secure Boot → désactivé.** Compromis accepté : perte de la vérification de signature au boot (surface théorique pour rootkit bootkit-level) contre suppression de la contrainte de signature MOK sur les modules DKMS à chaque update noyau. Retenu car le scénario d'attaque écarté suppose une compromission root déjà acquise.
 - **sudo → retenu face à doas.** doas documenté comme alternative valide (surface de code ~10x réduite, config minimaliste) mais écarté : pas de gain justifié pour un usage personnel hors contexte haute sécurité, au prix d'une rupture de compatibilité avec l'écosystème DevOps standard.
 - **k3s → désactivé au démarrage.** Cohabitation avec Docker sur le même hôte : risque de chevauchement de plages IP entre le bridge Docker et le CNI de k3s. Activation manuelle à la demande, jamais en tâche de fond.
-- **VirtualBox → aucune virtualisation imbriquée, à aucune phase.** En phase VM, VirtualBox est installé et son module DKMS vérifié (`CheckDKMS` = `installed`), mais aucune VM n'est démarrée à l'intérieur de la VM EndeavourOS — l'imbrication est écartée pour des raisons de fiabilité et d'isolation, sans bénéfice réel puisque ce n'est jamais l'usage final. Les labs VirtualBox (AD/DNS/DHCP/mail) ne démarrent qu'en phase 2, sous EndeavourOS en hôte direct sur la machine physique.
+- **VirtualBox → aucune virtualisation imbriquée, à aucune phase.** En phase VM, VirtualBox est installé et son module DKMS vérifié (`CheckDKMS` = `installed`), mais aucune VM n'est démarrée à l'intérieur de la VM EndeavourOS - l'imbrication est écartée pour des raisons de fiabilité et d'isolation, sans bénéfice réel puisque ce n'est jamais l'usage final. Les labs VirtualBox (AD/DNS/DHCP/mail) ne démarrent qu'en phase 2, sous EndeavourOS en hôte direct sur la machine physique.
 
 ---
 

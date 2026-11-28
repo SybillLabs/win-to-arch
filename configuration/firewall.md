@@ -26,15 +26,15 @@ sudo ufw default allow outgoing
 sudo ufw allow 22/tcp
 sudo ufw allow from 127.0.0.1 to any port 6443
 ```
-> **Remarque :** Le port 22 (SSH) est ouvert ici au niveau filtrage réseau — le durcissement de la configuration SSH elle-même (authentification par clé uniquement, désactivation du login root) est traité séparément dans `ssh-hardening.md`. Le port 6443 (API K3S) est restreint à `127.0.0.1`, cohérent avec un cluster mono-nœud non exposé au réseau.
+> **Remarque :** Le port 22 (SSH) est ouvert ici au niveau filtrage réseau, le durcissement de la configuration SSH elle-même (authentification par clé uniquement, désactivation du login root) est traité séparément dans `ssh-hardening.md`. Le port 6443 (API K3S) est restreint à `127.0.0.1`, cohérent avec un cluster mono-nœud non exposé au réseau.
 >
-> **Qu'est-ce que le port 6443 :** c'est le port par défaut du **kube-apiserver**, le composant central de Kubernetes/K3S qui reçoit toutes les commandes (`kubectl get nodes`, création de pods, etc.) et communique avec les autres composants du cluster (kubelet, scheduler, controller-manager). C'est via ce port que le fichier `~/.kube/config` généré précédemment se connecte au cluster (`server: https://127.0.0.1:6443`). Le restreindre à `127.0.0.1` signifie que seule la machine elle-même peut y accéder — aucune machine distante sur le LAN ne peut piloter ce cluster K3S, cohérent avec un usage local de lab, pas un cluster destiné à être administré à distance.
+> **Qu'est-ce que le port 6443 :** c'est le port par défaut du **kube-apiserver**, le composant central de Kubernetes/K3S qui reçoit toutes les commandes (`kubectl get nodes`, création de pods, etc.) et communique avec les autres composants du cluster (kubelet, scheduler, controller-manager). C'est via ce port que le fichier `~/.kube/config` généré précédemment se connecte au cluster (`server: https://127.0.0.1:6443`). Le restreindre à `127.0.0.1` signifie que seule la machine elle-même peut y accéder, aucune machine distante sur le LAN ne peut piloter ce cluster K3S, cohérent avec un usage local de lab, pas un cluster destiné à être administré à distance.
 
 - **Activation des règles de filtrage**
 ```bash
 sudo ufw enable
 ```
-> **Remarque :** `systemctl enable --now ufw` active le *service*, `ufw enable` active les *règles de filtrage* elles-mêmes — les deux commandes sont nécessaires et distinctes.
+> **Remarque :** `systemctl enable --now ufw` active le *service*, `ufw enable` active les *règles de filtrage* elles-mêmes, les deux commandes sont nécessaires et distinctes.
 
 - **Vérification de la configuration**
 ```bash
@@ -42,7 +42,7 @@ sudo ufw status verbose
 ```
 > **Résultat attendu :** statut `active`, politique par défaut `deny (incoming), allow (outgoing)`, et les règles `22/tcp ALLOW` ainsi que `6443 ALLOW from 127.0.0.1` listées.
 
-### ⚠️ Point de vigilance — Docker et ufw
+### ⚠️ Point de vigilance : Docker et ufw
 
 Docker écrit ses propres règles directement dans iptables au démarrage, indépendamment d'ufw, et ces règles sont appliquées **avant** celles d'ufw dans la chaîne de traitement du noyau. Concrètement : un conteneur lancé avec un port publié (`docker run -p 8080:80 ...`) devient accessible depuis le réseau même si ufw n'a jamais autorisé ce port et affiche une politique `deny incoming`, Docker contourne le filtrage sans erreur ni avertissement visible.
 
@@ -57,7 +57,7 @@ sudo chmod +x /usr/local/bin/ufw-docker
 sudo ufw-docker install
 sudo systemctl restart ufw
 ```
-> **Remarque :** cette étape met en place l'infrastructure de filtrage (chaînes iptables dédiées), mais **n'autorise aucun port automatiquement** — tout reste bloqué par défaut, exactement comme pour ufw lui-même. Chaque conteneur exposé doit être autorisé explicitement, port par port, à l'étape suivante.
+> **Remarque :** cette étape met en place l'infrastructure de filtrage (chaînes iptables dédiées), mais **n'autorise aucun port automatiquement**, tout reste bloqué par défaut, exactement comme pour ufw lui-même. Chaque conteneur exposé doit être autorisé explicitement, port par port, à l'étape suivante.
 
 - **Autorisation explicite d'un conteneur exposé**
 ```bash
@@ -72,7 +72,7 @@ sudo ufw-docker allow optimistic_sanderson 80
 ```bash
 sudo ufw-docker status
 ```
-> **Résultat attendu :** affichage du conteneur autorisé avec son port, du type `[ 3] 172.17.0.2 80/tcp ALLOW FWD Anywhere # allow optimistic_sanderson 80/tcp bridge`. Un `status` vide après l'étape `install` seule est normal — aucune règle n'existe tant qu'aucun `allow` n'a été fait.
+> **Résultat attendu :** affichage du conteneur autorisé avec son port, du type `[ 3] 172.17.0.2 80/tcp ALLOW FWD Anywhere # allow optimistic_sanderson 80/tcp bridge`. Un `status` vide après l'étape `install` seule est normal -> aucune règle n'existe tant qu'aucun `allow` n'a été fait.
 
 ## `> ./fail2ban-installation.sh`
 
@@ -101,7 +101,7 @@ maxretry = 5
 bantime = 3600
 findtime = 600
 ```
-> **Remarque :** EndeavourOS/Arch utilise `journald` par défaut et ne génère pas `/var/log/auth.log` (confirmé par test : fichier absent). `backend = systemd` fait lire les tentatives d'authentification directement depuis `journalctl` plutôt que depuis un fichier de log classique — pas besoin de `logpath` dans ce cas.
+> **Remarque :** EndeavourOS/Arch utilise `journald` par défaut et ne génère pas `/var/log/auth.log` (confirmé par test : fichier absent). `backend = systemd` fait lire les tentatives d'authentification directement depuis `journalctl` plutôt que depuis un fichier de log classique, pas besoin de `logpath` dans ce cas.
 
 - **Activation et démarrage du service**
 ```bash
@@ -112,11 +112,11 @@ sudo systemctl enable --now fail2ban
 ```bash
 sudo fail2ban-client status sshd
 ```
-> **Résultat attendu :** affichage des compteurs `Currently failed`, `Total failed`, `Currently banned`, `Total banned` — tous à `0` en l'absence de tentative échouée récente.
+> **Résultat attendu :** affichage des compteurs `Currently failed`, `Total failed`, `Currently banned`, `Total banned`, tous à `0` en l'absence de tentative échouée récente.
 
 ### 🧪 Test de déclenchement
 
-> **Rappel :** Ce test suppose que l'authentification SSH par mot de passe est encore active. Si le durcissement SSH (`ssh-hardening.md`, `PasswordAuthentication no`) a déjà été appliqué, un mauvais mot de passe ne génère plus de tentative d'échec exploitable par fail2ban — le serveur refuse le mode d'authentification avant même de vérifier un mot de passe. Dans ce cas, déclencher le test avec un nom d'utilisateur invalide ou une clé incorrecte à la place.
+> **Rappel :** Ce test suppose que l'authentification SSH par mot de passe est encore active. Si le durcissement SSH (`ssh-hardening.md`, `PasswordAuthentication no`) a déjà été appliqué, un mauvais mot de passe ne génère plus de tentative d'échec exploitable par fail2ban, le serveur refuse le mode d'authentification avant même de vérifier un mot de passe. Dans ce cas, déclencher le test avec un nom d'utilisateur invalide ou une clé incorrecte à la place.
 
 - **Simuler des échecs d'authentification SSH volontaires** (depuis une autre machine du LAN, ou en local)
 ```bash

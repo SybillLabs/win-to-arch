@@ -1,5 +1,5 @@
 <h1 align="center">
-    🛠️ Installation et configuration : Docker & K3S
+    🛠️ Installation et configuration : Docker & K3D
 </h1>
 
 ## `> ./docker-installation.sh`
@@ -32,74 +32,77 @@ sudo pacman -Syu docker-compose
 docker-compose --version
 ```
 
-## `> ./k3s-installation.sh`
+## `> ./k3d-installation.sh`
 
-- **Installation de K3S sur Arch Linux (AUR, absent des dépôts officiels)**
+> **Pourquoi k3d et pas k3s :** k3d empaquette k3s dans des containers Docker au lieu de l'installer comme service systemd sur l'hôte. Sur un laptop qui s'éteint dès qu'il n'est plus utilisé, un cluster qu'on monte à la demande et qu'on détruit ensuite est plus cohérent qu'un service qui tourne en continu. Ce choix démontre aussi une maîtrise combinée de Docker et Kubernetes dans le même workflow, ce qui correspond mieux à l'objectif de ce portfolio qu'une installation bare metal masquant Docker.
+
+- **Installation de k3d sur Arch Linux (AUR, absent des dépôts officiels)**
 ```bash
-yay -S k3s-bin
+yay -S k3d-bin
 ```
 - **Installation de kubectl (dépôts officiels)**
 ```bash
 sudo pacman -Syu kubectl
 ```
-- **Activation du service K3S**
+- **Vérification de l'installation de k3d**
 ```bash
-sudo systemctl enable --now k3s
+k3d version
 ```
-> **Remarque :** Laisser quelques secondes à K3S pour terminer son initialisation (génération des certificats et du kubeconfig interne) avant de passer à l'étape suivante. Vérifiable via `sudo systemctl status k3s` — attendre `Active: active (running)` avant de continuer.
-- **Configuration de kubectl pour cibler le cluster K3S**
+- **Création d'un cluster k3d**
 ```bash
-mkdir -p ~/.kube
-sudo k3s kubectl config view --raw | tee ~/.kube/config
-chmod 600 ~/.kube/config
+k3d cluster create lab-cluster
 ```
-> **Remarque :** Ne pas utiliser `sudo` devant `mkdir` — cela créerait le dossier `~/.kube` avec les droits root, empêchant ensuite l'écriture du fichier de configuration par l'utilisateur courant.
-- **Vérification de l'installation et du bon fonctionnement de K3S**
+> **Remarque :** Cette commande télécharge (si nécessaire) l'image k3s conteneurisée, crée un réseau Docker dédié, démarre un container faisant office de nœud serveur (control-plane) et un container faisant office de load balancer, puis fusionne automatiquement le kubeconfig généré dans `~/.kube/config` et bascule le contexte courant dessus.
+- **Vérification de l'installation et du bon fonctionnement du cluster**
 ```bash
-k3s --version
+kubectl config current-context
 kubectl get nodes
 ```
-> **Résultat attendu :** le nœud local doit apparaître avec le statut `Ready`. Si le kubeconfig généré à l'étape précédente contient des champs `null` (`clusters: null`, `contexts: null`), c'est le signe que K3S n'avait pas terminé son démarrage — relancer la commande de configuration après avoir confirmé le statut `active (running)`.
-- **Désactivation du service K3S au démarrage pour éviter tout conflit réseau avec Docker**
+> **Résultat attendu :** le contexte courant doit être `k3d-lab-cluster`, et le nœud doit apparaître avec le statut `Ready`.
+- **Arrêt du cluster quand il n'est pas utilisé, pour ne consommer aucune ressource**
 ```bash
-sudo systemctl disable k3s
+k3d cluster stop lab-cluster
 ```
-> **Remarque :** K3S reste installé mais inactif par défaut. Activation manuelle ponctuelle à la demande, au moment des labs concernés :
+> **Remarque :** contrairement à k3s en service systemd, il n'y a rien à désactiver au boot : un cluster stoppé ne redémarre pas tout seul. Redémarrage manuel ponctuel à la demande, au moment des labs concernés :
 ```bash
-sudo systemctl start k3s
+k3d cluster start lab-cluster
+```
+- **Suppression complète du cluster (containers, réseau Docker dédié, volumes)**
+```bash
+k3d cluster delete lab-cluster
 ```
 
-### ⚠️ Sécurité — kubeconfig
+### ⚠️ Sécurité : kubeconfig
 
-Le fichier `~/.kube/config` généré à l'étape de configuration contient un certificat client et une **clé privée** (`client-key-data`), encodés en Base64 — pas chiffrés. N'importe qui en possession de ce fichier peut le décoder instantanément et s'authentifier auprès du cluster comme s'il était l'utilisateur légitime.
+Le fichier `~/.kube/config` généré et fusionné automatiquement par k3d contient un certificat client et une **clé privée** (`client-key-data`), encodés en Base64, pas chiffrés. N'importe qui en possession de ce fichier peut le décoder instantanément et s'authentifier auprès du cluster comme s'il était l'utilisateur légitime.
 
-**Ne jamais coller le contenu de ce fichier en clair** : dans une conversation, un ticket, une issue GitHub, un README, ou tout autre support versionné ou partagé — même dans le cadre d'un lab local non exposé. C'est un réflexe à construire dès l'apprentissage, avant de manipuler un cluster réel où l'exposition aurait un impact concret. Sur ce lab précis (`server: https://127.0.0.1:6443`, cluster local non exposé au réseau), le risque immédiat est nul, mais l'habitude prise maintenant est celle qui compte en production.
+**Ne jamais coller le contenu de ce fichier en clair** : dans une conversation, un ticket, une issue GitHub, un README, ou tout autre support versionné ou partagé, même dans le cadre d'un lab local non exposé. C'est un réflexe à construire dès l'apprentissage, avant de manipuler un cluster réel où l'exposition aurait un impact concret. Sur ce lab précis (serveur exposé uniquement sur `127.0.0.1` via le port publié par le container load balancer, cluster local non exposé au réseau), le risque immédiat est nul, mais l'habitude prise maintenant est celle qui compte en production.
 
 Si un extrait doit être partagé pour du debug, ne montrer que la structure (présence ou non de `clusters:`, `contexts:`, `current-context:`) en supprimant ou masquant tout champ se terminant par `-data`.
 
-## `> ./docker-k3s-cohabitation.sh`
+## `> ./docker-k3d-cohabitation.sh`
 
-- **Démarrer k3s manuellement si inactif**
+> **Ce qui change par rapport à k3s :** avec k3s installé en bare metal, la question était de vérifier que le bridge `docker0` (Docker) et le bridge `cni0` (Flannel/k3s) ne se chevauchent pas sur l'hôte. Avec k3d, cette question n'existe plus : il n'y a pas de second bridge sur l'hôte, parce que le nœud k3s tourne entièrement à l'intérieur d'un container Docker, sur son propre réseau Docker dédié. Flannel s'exécute dans le namespace réseau de ce container et n'est jamais visible via `ip addr show` sur l'hôte. La vraie question de cohabitation ici n'est pas un conflit d'adressage, c'est : est-ce que le réseau Docker dédié au cluster k3d coexiste sans problème avec les autres containers Docker "classiques" du poste.
+
+- **Lister les réseaux Docker, dont celui créé automatiquement par k3d**
 ```bash
-sudo systemctl status k3s
-sudo systemctl start k3s
+docker network ls
 ```
-- **Lister les interfaces réseaux créées par Docker et K3S**
+> **Résultat attendu :** un réseau nommé `k3d-lab-cluster` (ou équivalent selon le nom donné au cluster) apparaît aux côtés du réseau `bridge` par défaut utilisé par les containers Docker classiques.
+
+- **Inspecter le réseau dédié au cluster et repérer sa plage d'adresses**
 ```bash
-ip addr show
+docker network inspect k3d-lab-cluster
 ```
+> **Vérification :** la plage d'adresses (`Subnet`) attribuée à `k3d-lab-cluster` ne doit pas chevaucher celle du réseau `bridge` par défaut (visible via `docker network inspect bridge`). Docker gère normalement cette allocation automatiquement et évite les conflits, cette vérification sert à s'en assurer explicitement plutôt qu'à le supposer.
 
-- **Isoler spécifiquement les bridges Docker et Flannel (K3S)**
+- **Lister les containers Docker actifs, dont ceux formant le cluster k3d**
 ```bash
-ip addr show docker0
-ip addr show cni0
+docker ps
 ```
+> **Résultat attendu :** au moins deux containers liés au cluster apparaissent (le nœud serveur `k3d-lab-cluster-server-0` et le load balancer `k3d-lab-cluster-serverlb`), aux côtés de tout autre container Docker lancé indépendamment.
 
-> **Vérification :** les plages d'adresses IP affichées pour `docker0` (Docker, par défaut `172.17.0.0/16`) et `cni0` (K3S/Flannel, par défaut `10.42.0.0/24`) ne doivent pas se chevaucher.
->
-> **Pourquoi `cni0` et pas `flannel.1` :** Flannel crée deux interfaces distinctes. `cni0` est le bridge local qui attribue une IP à chaque pod **sur ce nœud** et gère le trafic pod-à-pod local — c'est l'équivalent direct de `docker0` côté Docker, donc la seule comparaison pertinente pour détecter un chevauchement d'adressage. `flannel.1` est une interface VXLAN dédiée au trafic **inter-nœuds** (encapsulation des paquets entre pods situés sur des machines différentes) ; sur un cluster mono-nœud comme celui de ce lab, elle existe par défaut mais ne route rien de concret, puisqu'il n'y a pas de second nœud vers lequel communiquer. Elle n'entre donc pas dans le périmètre du test de non-conflit.
-
-- **Test fonctionnel réel — un conteneur Docker et un pod k3s doivent tous deux avoir accès réseau sortant**
+- **Test fonctionnel réel : un container Docker classique et un pod k3d doivent tous deux avoir accès réseau sortant, en parallèle**
 ```bash
 docker run --rm alpine ping -c 3 8.8.8.8
 
@@ -107,16 +110,14 @@ kubectl run test-pod --image=alpine --restart=Never -- ping -c 3 8.8.8.8
 kubectl logs test-pod
 kubectl delete pod test-pod
 ```
-> **Résultat attendu :** les deux commandes `ping` doivent réussir (3 paquets transmis et reçus dans les logs), confirmant que chaque environnement dispose d'un accès réseau sortant fonctionnel et isolé.
+> **Résultat attendu :** les deux commandes `ping` doivent réussir (3 paquets transmis et reçus dans les logs), confirmant que le container Docker classique et le pod exécuté dans le cluster k3d (lui-même un process dans le container du nœud) disposent chacun d'un accès réseau sortant fonctionnel, sans interférence entre les deux réseaux Docker impliqués.
 
-- **Nettoyage — repasser k3s en inactif après le test, cohérent avec la désactivation au boot déjà en place**
+- **Nettoyage : arrêter le cluster après le test, pour ne rien laisser tourner inutilement**
 ```bash
-sudo systemctl disable k3s
-sudo systemctl stop k3s
-sudo systemctl status k3s
+k3d cluster stop lab-cluster
+docker ps
 ```
-
-> **Remarque :** `systemctl stop k3s` n'interrompt pas toujours les processus `containerd-shim` associés aux pods actifs au moment de l'arrêt — un comportement connu du service. Si `ps aux | grep containerd-shim` affiche encore des process après l'arrêt, les terminer manuellement avec `sudo pkill -9 containerd-shim`.
+> **Remarque :** contrairement à k3s où un `systemctl stop` pouvait laisser des process `containerd-shim` orphelins, arrêter un cluster k3d arrête directement les containers concernés. `docker ps` après coup permet de confirmer qu'il ne reste aucun container `k3d-lab-cluster-*` actif.
 
 ---
 
